@@ -1,19 +1,30 @@
 {% extends "base.html" %}
-{% block title %}{{ episode.title }}{% endblock %}
 {% block content %}
-<a href="{% url 'episodes_web:episodes' %}" class="btn btn-sm btn-outline-secondary mb-3">← Все выпуски</a>
+<a
+    href="{% url 'episodes_web:episodes' %}"
+    class="btn btn-sm btn-outline-secondary mb-3"
+>← Все выпуски</a>
 <div class="card app-card">
     <div class="card-body">
-        <p class="eyebrow">Выпуск #{{ episode.id }} · Django Forms</p>
+        <p class="eyebrow">ПР13 · DetailView · Выпуск #{{ episode.id }}</p>
         <div class="d-flex justify-content-between gap-3">
             <h1 class="h3">{{ episode.title }}</h1>
-            <div>{% include "episodes_web/includes/episode_status.html" %}</div>
+            <div>
+                {% include "episodes_web/includes/episode_status.html" %}
+            </div>
         </div>
         <hr>
-        <p><strong>Подкаст:</strong> <a href="{% url 'podcasts_web:detail' episode.podcast_id %}">{{ episode.podcast.title }}</a></p>
+        <p>
+            <strong>Подкаст:</strong>
+            <a href="{% url 'podcasts_web:detail' episode.podcast_id %}">
+                {{ episode.podcast.title }}
+            </a>
+        </p>
         <p><strong>Автор:</strong> {{ episode.author.name }}</p>
         <p><strong>Тема:</strong> {{ episode.topic.name }}</p>
-        <p class="mb-0"><strong>Дата:</strong> {{ episode.release_date }}</p>
+        <p class="mb-0">
+            <strong>Дата:</strong> {{ episode.release_date }}
+        </p>
     </div>
 </div>
 
@@ -41,16 +52,22 @@
             <div class="input-group">
                 <select class="form-select" name="status">
                     {% for status in statuses %}
-                    <option value="{{ status.value }}">{{ status.label }}</option>
+                    <option value="{{ status.value }}">
+                        {{ status.label }}
+                    </option>
                     {% endfor %}
                 </select>
-                <button class="btn btn-primary" type="submit">Изменить статус</button>
+                <button class="btn btn-primary" type="submit">
+                    Изменить статус
+                </button>
             </div>
         </form>
         <form method="post">
             {% csrf_token %}
             <input type="hidden" name="action" value="delete">
-            <button class="btn btn-outline-danger" type="submit">Удалить выпуск</button>
+            <button class="btn btn-outline-danger" type="submit">
+                Удалить выпуск
+            </button>
         </form>
     </div>
 </div>

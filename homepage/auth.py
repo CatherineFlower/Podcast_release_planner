@@ -47,3 +47,14 @@ def admin_required(view_func):
         request.current_user = user
         return view_func(request, *args, **kwargs)
     return wrapper
+
+
+class DomainLoginRequiredMixin:
+    """Проверяет вход через существующую доменную модель User."""
+
+    def dispatch(self, request, *args, **kwargs):
+        user = get_current_user(request)
+        if user is None:
+            return redirect("homepage:login")
+        request.current_user = user
+        return super().dispatch(request, *args, **kwargs)

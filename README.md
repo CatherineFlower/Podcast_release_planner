@@ -108,3 +108,33 @@ python manage.py runserver
 
 Пользовательские медиафайлы сохраняются локально в `media/` и не включаются
 в Git.
+
+## ПР13 — Class-Based Views
+
+Поверх форм ПР11 представления ключевых пользовательских сценариев переведены
+на CBV без удаления прежней функциональности:
+
+- главная страница — `HomePageView` на базе `TemplateView`;
+- список выпусков — `EpisodeListView` на базе `ListView`;
+- карточка выпуска — `EpisodeDetailView` на базе `DetailView`;
+- создание — `EpisodeCreateView` на базе `CreateView`;
+- редактирование — `EpisodeUpdateView` на базе `UpdateView`;
+- фильтрация и сортировка реализованы в `get_queryset()`;
+- динамический контекст — в `get_context_data()`;
+- проверка слота и назначение автора — в `form_valid()`;
+- пагинация задаётся через `DataMixin.paginate_by = 5`;
+- GET-параметры сохраняются при пагинации тегом `{% querystring %}`;
+- `DataMixin` унифицирует заголовки, дополнительный контекст и пагинацию;
+- отмена выпуска остаётся POST-операцией с CSRF и меняет статус, не удаляя
+  запись.
+
+Проверка после установки зависимостей:
+
+```bash
+python manage.py migrate
+python manage.py check
+python manage.py makemigrations --check
+pytest -v
+flake8 .
+python manage.py runserver
+```

@@ -8,7 +8,7 @@
         content="width=device-width, initial-scale=1"
     >
     <title>
-        {% block title %}Podcast Planner{% endblock %}
+        {% block title %}{% if title %}{{ title }} — Podcast Planner{% else %}Podcast Planner{% endif %}{% endblock %}
     </title>
 
     <link

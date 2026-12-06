@@ -1,15 +1,22 @@
-"""Главная, авторизация и статистика на Django ORM (ПР9)."""
+"""ПР13: главная на TemplateView и статистика на Django ORM."""
 
 from django.conf import settings
 from django.db.models import Count, Q
 from django.shortcuts import redirect, render
+from django.views.generic import TemplateView
 
 from authors_web.models import User
 from episodes_web.models import Episode
+from podcast_planner.utils import DataMixin
 from podcasts_web.models import Podcast
 from topics_web.models import Topic
 
-from .auth import SESSION_USER_ID, get_current_user, login_required
+from .auth import (
+    SESSION_USER_ID,
+    DomainLoginRequiredMixin,
+    get_current_user,
+    login_required,
+)
 
 
 def login_view(request):
@@ -50,40 +57,45 @@ def _podcast_scope(user):
     return queryset
 
 
-@login_required
-def index(request):
-    user = request.current_user
-    episodes = _episode_scope(user)
-    podcasts = _podcast_scope(user)
+class HomePageView(DataMixin, DomainLoginRequiredMixin, TemplateView):
+    """Главная страница проекта, реализованная через TemplateView."""
 
-    totals = episodes.aggregate(
-        episode_count=Count("id"),
-        published_count=Count(
-            "id",
-            filter=Q(status=Episode.Status.PUBLISHED),
-        ),
-    )
-    dashboard = {
-        "podcast_count": podcasts.count(),
-        "episode_count": totals["episode_count"],
-        "published_count": totals["published_count"],
-        "in_progress_count": episodes.in_progress().count(),
-        "topic_count": Topic.objects.count(),
-        "author_count": User.objects.filter(
-            role=User.Role.AUTHOR
-        ).count(),
-    }
+    template_name = "homepage/index.html"
+    title_page = "Главная"
 
-    upcoming = (
-        episodes.in_progress().select_related("podcast", "author")
-        .order_by("release_date", "pk")[:5]
-    )
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.current_user
+        episodes = _episode_scope(user)
+        podcasts = _podcast_scope(user)
 
-    return render(
-        request,
-        "homepage/index.html",
-        {"dashboard": dashboard, "upcoming_episodes": upcoming},
-    )
+        totals = episodes.aggregate(
+            episode_count=Count("id"),
+            published_count=Count(
+                "id",
+                filter=Q(status=Episode.Status.PUBLISHED),
+            ),
+        )
+        dashboard = {
+            "podcast_count": podcasts.count(),
+            "episode_count": totals["episode_count"],
+            "published_count": totals["published_count"],
+            "in_progress_count": episodes.in_progress().count(),
+            "topic_count": Topic.objects.count(),
+            "author_count": User.objects.filter(
+                role=User.Role.AUTHOR
+            ).count(),
+        }
+        upcoming = (
+            episodes.in_progress()
+            .select_related("podcast", "author")
+            .order_by("release_date", "pk")[:5]
+        )
+        return self.get_mixin_context(
+            context,
+            dashboard=dashboard,
+            upcoming_episodes=upcoming,
+        )
 
 
 @login_required

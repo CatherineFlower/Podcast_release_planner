@@ -1,4 +1,4 @@
-"""Именованные маршруты выпусков ПР11."""
+"""Именованные маршруты выпусков ПР13."""
 
 from django.urls import path
 
@@ -7,11 +7,11 @@ from . import views
 app_name = "episodes_web"
 
 urlpatterns = [
-    path("", views.episodes, name="episodes"),
-    path("create/", views.episode_create, name="create"),
+    path("", views.EpisodeListView.as_view(), name="episodes"),
+    path("create/", views.EpisodeCreateView.as_view(), name="create"),
     path(
         "<int:episode_id>/edit/",
-        views.episode_update,
+        views.EpisodeUpdateView.as_view(),
         name="update",
     ),
     path(
@@ -21,7 +21,7 @@ urlpatterns = [
     ),
     path(
         "<int:episode_id>/",
-        views.episode_detail,
+        views.EpisodeDetailView.as_view(),
         name="detail",
     ),
 ]
