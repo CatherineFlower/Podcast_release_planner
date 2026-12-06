@@ -6,6 +6,8 @@
 <span class="badge bg-warning text-dark episode-status">{{ episode.status_title }}</span>
 {% elif episode.status == "planned" %}
 <span class="badge bg-primary episode-status">{{ episode.status_title }}</span>
+{% elif episode.status == "cancelled" %}
+<span class="badge bg-danger episode-status">{{ episode.status_title }}</span>
 {% else %}
 <span class="badge bg-secondary episode-status">{{ episode.status_title }}</span>
 {% endif %}

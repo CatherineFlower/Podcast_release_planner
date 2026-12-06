@@ -17,6 +17,12 @@ class Podcast(models.Model):
         verbose_name="Slug",
     )
     description = models.TextField(verbose_name="Описание")
+    cover = models.ImageField(
+        upload_to="podcasts/",
+        blank=True,
+        null=True,
+        verbose_name="Обложка",
+    )
     title_length = models.GeneratedField(
         expression=Length("title"),
         output_field=models.IntegerField(),

@@ -78,3 +78,33 @@ title_length = models.GeneratedField(
 
 Значение хранится и пересчитывается базой данных. После изменения `title`,
 `save()` и `refresh_from_db()` поле `title_length` получает новую длину.
+
+## ПР11 — Forms в Django
+
+ПР11 продолжает ПР10 и сохраняет ORM/Admin-функциональность. Добавлено:
+
+- `EpisodeFilterForm(forms.Form)` для GET-фильтрации выпусков;
+- `EpisodeForm(forms.ModelForm)` для создания и редактирования;
+- серверная валидация даты, названия и взаимосвязанных значений;
+- проверка конфликтующего слота: один неотменённый выпуск подкаста на дату;
+- редактирование через `instance=episode` и `exclude(pk=episode.pk)`;
+- отмена выпуска методом `cancel()` с сохранением записи в БД;
+- POST + CSRF для операций изменения данных;
+- `Podcast.cover = ImageField(...)`, `MEDIA_ROOT`, `MEDIA_URL`;
+- загрузка обложки подкаста через `PodcastForm` и `request.FILES`;
+- тесты ключевых пользовательских сценариев.
+
+После обновления зависимостей и миграций:
+
+```bash
+pip install -r requirements.txt
+python manage.py makemigrations --check
+python manage.py migrate
+python manage.py check
+pytest -v
+flake8 .
+python manage.py runserver
+```
+
+Пользовательские медиафайлы сохраняются локально в `media/` и не включаются
+в Git.

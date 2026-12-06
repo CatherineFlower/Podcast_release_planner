@@ -1,11 +1,12 @@
-"""Подкасты: получение и изменение данных средствами Django ORM."""
+"""Подкасты: ORM, slug и загрузка пользовательской обложки в ПР11."""
 
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 
 from authors_web.models import User
-from homepage.auth import forbidden_response, login_required
+from homepage.auth import admin_required, forbidden_response, login_required
 
+from .forms import PodcastForm
 from .models import Podcast
 
 
@@ -54,21 +55,29 @@ def podcasts(request):
     )
 
 
+def _podcast_queryset():
+    return Podcast.objects.select_related("author").annotate(
+        episode_count=Count("episodes")
+    )
+
+
+def _can_view_podcast(user, podcast):
+    return not (
+        user.role == User.Role.AUTHOR and podcast.author_id != user.pk
+    )
+
+
 @login_required
 def podcast_detail(request, podcast_id):
     user = request.current_user
-    queryset = Podcast.objects.select_related("author").annotate(
-        episode_count=Count("episodes")
-    )
-    podcast = get_object_or_404(queryset, pk=podcast_id)
+    podcast = get_object_or_404(_podcast_queryset(), pk=podcast_id)
 
-    if user.role == User.Role.AUTHOR and podcast.author_id != user.pk:
+    if not _can_view_podcast(user, podcast):
         return forbidden_response(request)
 
-    podcast_episodes = (
-        podcast.episodes.select_related("topic", "author")
-        .order_by("release_date", "pk")
-    )
+    podcast_episodes = podcast.episodes.select_related(
+        "topic", "author"
+    ).order_by("release_date", "pk")
     return render(
         request,
         "podcasts_web/podcast_detail.html",
@@ -83,11 +92,8 @@ def podcast_detail(request, podcast_id):
 def podcast_detail_by_slug(request, slug):
     """Подробная страница по slug; используется get_absolute_url()."""
     user = request.current_user
-    queryset = Podcast.objects.select_related("author").annotate(
-        episode_count=Count("episodes")
-    )
-    podcast = get_object_or_404(queryset, slug=slug)
-    if user.role == User.Role.AUTHOR and podcast.author_id != user.pk:
+    podcast = get_object_or_404(_podcast_queryset(), slug=slug)
+    if not _can_view_podcast(user, podcast):
         return forbidden_response(request)
     podcast_episodes = podcast.episodes.select_related(
         "topic", "author"
@@ -96,4 +102,28 @@ def podcast_detail_by_slug(request, slug):
         request,
         "podcasts_web/podcast_detail.html",
         {"podcast": podcast, "podcast_episodes": podcast_episodes},
+    )
+
+
+@admin_required
+def podcast_update(request, podcast_id):
+    """Редактирование подкаста и загрузка обложки через ModelForm."""
+    podcast = get_object_or_404(Podcast, pk=podcast_id)
+
+    if request.method == "POST":
+        form = PodcastForm(
+            request.POST,
+            request.FILES,
+            instance=podcast,
+        )
+        if form.is_valid():
+            form.save()
+            return redirect("podcasts_web:detail", podcast_id=podcast.pk)
+    else:
+        form = PodcastForm(instance=podcast)
+
+    return render(
+        request,
+        "podcasts_web/podcast_form.html",
+        {"form": form, "podcast": podcast},
     )

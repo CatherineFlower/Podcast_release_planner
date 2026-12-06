@@ -4,9 +4,15 @@
 <a href="{% url 'podcasts_web:podcasts' %}" class="btn btn-sm btn-outline-secondary mb-3">← Все подкасты</a>
 <div class="card app-card mb-4"><div class="card-body">
     <p class="eyebrow">Подкаст #{{ podcast.id }} · Django ORM</p>
+    {% if podcast.cover %}
+    <img src="{{ podcast.cover.url }}" alt="{{ podcast.title }}" class="podcast-cover mb-3">
+    {% endif %}
     <h1>{{ podcast.title }}</h1>
     <p class="lead">{{ podcast.description }}</p>
     <p class="mb-0"><strong>Автор:</strong> {{ podcast.author.name }}</p>
+    {% if is_admin %}
+    <a class="btn btn-outline-primary mt-3" href="{% url 'podcasts_web:update' podcast.id %}">Редактировать и загрузить обложку</a>
+    {% endif %}
 </div></div>
 <h2 class="h4">Выпуски этого подкаста</h2>
 <div class="list-group shadow-sm">

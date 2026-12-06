@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Редактирование подкаста{% endblock %}
+{% block content %}
+<a href="{% url 'podcasts_web:detail' podcast.id %}" class="btn btn-sm btn-outline-secondary mb-3">← Назад</a>
+<div class="card app-card">
+    <div class="card-body">
+        <p class="eyebrow">ПР11 · загрузка изображения</p>
+        <h1 class="h3">Редактирование подкаста</h1>
+        {% for error in form.non_field_errors %}
+        <div class="alert alert-danger">{{ error }}</div>
+        {% endfor %}
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="row g-3">
+                {% for field in form %}
+                <div class="col-12">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% for error in field.errors %}
+                    <div class="form-error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+            <button class="btn btn-primary mt-4" type="submit">Сохранить</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

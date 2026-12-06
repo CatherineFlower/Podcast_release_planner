@@ -27,19 +27,24 @@ def main() -> None:
 
     with sqlite3.connect(SOURCE_DB) as connection:
         connection.row_factory = sqlite3.Row
-        users = connection.execute(
-            "SELECT id, name, login, password_hash, role FROM users ORDER BY id"
-        ).fetchall()
+        users_query = (
+            "SELECT id, name, login, password_hash, role "
+            "FROM users ORDER BY id"
+        )
+        users = connection.execute(users_query).fetchall()
         topics = connection.execute(
             "SELECT id, name FROM topics ORDER BY id"
         ).fetchall()
-        podcasts = connection.execute(
-            "SELECT id, title, description, author_id FROM podcasts ORDER BY id"
-        ).fetchall()
-        episodes = connection.execute(
-            "SELECT id, podcast_id, title, topic_id, author_id, status, release_date "
-            "FROM episodes ORDER BY id"
-        ).fetchall()
+        podcasts_query = (
+            "SELECT id, title, description, author_id "
+            "FROM podcasts ORDER BY id"
+        )
+        podcasts = connection.execute(podcasts_query).fetchall()
+        episodes_query = (
+            "SELECT id, podcast_id, title, topic_id, author_id, status, "
+            "release_date FROM episodes ORDER BY id"
+        )
+        episodes = connection.execute(episodes_query).fetchall()
 
     with transaction.atomic():
         for row in users:

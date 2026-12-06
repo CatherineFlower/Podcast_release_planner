@@ -15,7 +15,13 @@ class EpisodeInline(admin.TabularInline):
 @admin.register(Podcast)
 class PodcastAdmin(admin.ModelAdmin):
     list_display = (
-        "id", "title", "title_length", "author", "episode_count", "slug"
+        "id",
+        "title",
+        "title_length",
+        "author",
+        "episode_count",
+        "slug",
+        "cover",
     )
     list_display_links = ("id", "title")
     search_fields = ("title", "description", "author__name")

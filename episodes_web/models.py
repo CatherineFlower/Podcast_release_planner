@@ -1,4 +1,4 @@
-"""Django ORM-модель выпуска подкаста и повторно используемые QuerySet ПР10."""
+"""Django ORM-модель выпуска подкаста и QuerySet для ПР11."""
 
 from django.db import models
 from django.db.models import Q
@@ -11,11 +11,17 @@ from topics_web.models import Topic
 class EpisodeQuerySet(models.QuerySet):
     """Повторно используемые условия выборки выпусков."""
 
+    def active(self):
+        """Выпуски, которые не отменены и участвуют в проверке слота."""
+        return self.exclude(status=Episode.Status.CANCELLED)
+
     def published(self):
         return self.filter(status=Episode.Status.PUBLISHED)
 
     def in_progress(self):
-        return self.exclude(status=Episode.Status.PUBLISHED)
+        return self.exclude(
+            status__in=(Episode.Status.PUBLISHED, Episode.Status.CANCELLED)
+        )
 
     def ready(self):
         return self.filter(status=Episode.Status.READY)
@@ -44,6 +50,7 @@ class Episode(models.Model):
         RECORDING = "recording", "Идет запись"
         READY = "ready", "Готов к публикации"
         PUBLISHED = "published", "Опубликован"
+        CANCELLED = "cancelled", "Отменён"
 
     podcast = models.ForeignKey(
         Podcast,
@@ -84,6 +91,10 @@ class Episode(models.Model):
             raise ValueError("Недопустимый статус")
         self.status = status
         self.save(update_fields=["status"])
+
+    def cancel(self) -> None:
+        """Отменить выпуск, сохранив запись в базе данных."""
+        self.change_status(self.Status.CANCELLED)
 
     def __str__(self) -> str:
         return self.title

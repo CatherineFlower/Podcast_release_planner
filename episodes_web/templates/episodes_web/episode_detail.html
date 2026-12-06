@@ -2,15 +2,57 @@
 {% block title %}{{ episode.title }}{% endblock %}
 {% block content %}
 <a href="{% url 'episodes_web:episodes' %}" class="btn btn-sm btn-outline-secondary mb-3">← Все выпуски</a>
-<div class="card app-card"><div class="card-body">
-    <p class="eyebrow">Выпуск #{{ episode.id }} · select_related()</p>
-    <div class="d-flex justify-content-between gap-3"><h1 class="h3">{{ episode.title }}</h1><div>{% include "episodes_web/includes/episode_status.html" %}</div></div><hr>
-    <p><strong>Подкаст:</strong> <a href="{% url 'podcasts_web:detail' episode.podcast_id %}">{{ episode.podcast.title }}</a></p>
-    <p><strong>Автор:</strong> {{ episode.author.name }}</p>
-    <p><strong>Тема:</strong> {{ episode.topic.name }}</p>
-    <p class="mb-0"><strong>Дата:</strong> {{ episode.release_date }}</p>
-</div></div>
-{% if is_admin %}<div class="card app-card mt-4"><div class="card-body"><h2 class="h5">Управление выпуском</h2>
-<form method="post" class="mb-3">{% csrf_token %}<input type="hidden" name="action" value="status"><div class="input-group"><select class="form-select" name="status">{% for status in statuses %}<option value="{{ status.value }}">{{ status.label }}</option>{% endfor %}</select><button class="btn btn-primary" type="submit">Изменить статус</button></div></form>
-<form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="btn btn-danger" type="submit">Удалить выпуск</button></form></div></div>{% endif %}
+<div class="card app-card">
+    <div class="card-body">
+        <p class="eyebrow">Выпуск #{{ episode.id }} · Django Forms</p>
+        <div class="d-flex justify-content-between gap-3">
+            <h1 class="h3">{{ episode.title }}</h1>
+            <div>{% include "episodes_web/includes/episode_status.html" %}</div>
+        </div>
+        <hr>
+        <p><strong>Подкаст:</strong> <a href="{% url 'podcasts_web:detail' episode.podcast_id %}">{{ episode.podcast.title }}</a></p>
+        <p><strong>Автор:</strong> {{ episode.author.name }}</p>
+        <p><strong>Тема:</strong> {{ episode.topic.name }}</p>
+        <p class="mb-0"><strong>Дата:</strong> {{ episode.release_date }}</p>
+    </div>
+</div>
+
+{% if can_edit_episode %}
+<div class="d-flex flex-wrap gap-2 mt-4">
+    <a class="btn btn-primary" href="{% url 'episodes_web:update' episode.id %}">
+        Редактировать
+    </a>
+    {% if episode.status != 'cancelled' %}
+    <form method="post" action="{% url 'episodes_web:cancel' episode.id %}">
+        {% csrf_token %}
+        <button class="btn btn-warning" type="submit">Отменить выпуск</button>
+    </form>
+    {% endif %}
+</div>
+{% endif %}
+
+{% if is_admin %}
+<div class="card app-card mt-4">
+    <div class="card-body">
+        <h2 class="h5">Административное управление</h2>
+        <form method="post" class="mb-3">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="status">
+            <div class="input-group">
+                <select class="form-select" name="status">
+                    {% for status in statuses %}
+                    <option value="{{ status.value }}">{{ status.label }}</option>
+                    {% endfor %}
+                </select>
+                <button class="btn btn-primary" type="submit">Изменить статус</button>
+            </div>
+        </form>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="delete">
+            <button class="btn btn-outline-danger" type="submit">Удалить выпуск</button>
+        </form>
+    </div>
+</div>
+{% endif %}
 {% endblock %}

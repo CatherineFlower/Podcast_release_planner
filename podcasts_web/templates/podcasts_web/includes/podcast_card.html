@@ -1,4 +1,7 @@
-<article class="card app-card h-100 podcast-card">
+<article class="card app-card h-100 podcast-card overflow-hidden">
+    {% if podcast.cover %}
+    <img src="{{ podcast.cover.url }}" alt="{{ podcast.title }}" class="podcast-card-cover">
+    {% endif %}
     <div class="card-body d-flex flex-column">
         <div class="d-flex justify-content-between gap-2">
             <h2 class="h5">{{ podcast.title|default:"Без названия" }}</h2>
