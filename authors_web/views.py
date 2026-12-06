@@ -1,11 +1,17 @@
 """Авторы компании через Django ORM."""
 
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import IntegrityError
 from django.shortcuts import redirect, render
+from django.urls import reverse_lazy
+from django.views.generic import CreateView, TemplateView, UpdateView
 
 from homepage.auth import admin_required
 
-from .models import User, hash_password
+from .forms import CustomUserCreationForm, ProfileForm
+from .models import User
 
 
 @admin_required
@@ -17,16 +23,17 @@ def authors(request):
         password = request.POST.get("password", "")
         if not name or not login or not password:
             error = "Заполните все поля."
-        elif User.objects.filter(login=login).exists():
+        elif User.objects.filter(username=login).exists():
             error = "Такой логин уже используется."
         else:
             try:
-                User.objects.create(
-                    name=name,
-                    login=login,
-                    password_hash=hash_password(password),
-                    role=User.Role.AUTHOR,
-                )
+                author = User(name=name, username=login, role=User.Role.AUTHOR)
+                author.full_clean(exclude=["password"])
+                validate_password(password, author)
+                author.set_password(password)
+                author.save()
+            except ValidationError as exc:
+                error = " ".join(exc.messages)
             except IntegrityError:
                 error = "Не удалось создать автора."
             else:
@@ -42,3 +49,27 @@ def authors(request):
             "error": error,
         },
     )
+
+
+class RegisterView(CreateView):
+    form_class = CustomUserCreationForm
+    template_name = "registration/register.html"
+    success_url = reverse_lazy("authors_web:register_done")
+
+
+class RegisterDoneView(TemplateView):
+    template_name = "registration/register_done.html"
+
+
+class ProfileView(LoginRequiredMixin, TemplateView):
+    template_name = "registration/profile.html"
+
+
+class ProfileUpdateView(LoginRequiredMixin, UpdateView):
+    model = User
+    form_class = ProfileForm
+    template_name = "registration/profile_edit.html"
+    success_url = reverse_lazy("authors_web:profile")
+
+    def get_object(self, queryset=None):
+        return self.request.user

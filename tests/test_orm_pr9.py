@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 from django.db.models import Count
 
-from authors_web.models import User, hash_password
+from authors_web.models import User
 from episodes_web.models import Episode
 from podcasts_web.models import Podcast
 from topics_web.models import Topic
@@ -13,10 +13,10 @@ from topics_web.models import Topic
 
 @pytest.fixture
 def orm_data(db):
-    author = User.objects.create(
+    author = User.objects.create_user(
         name="Тестовый автор",
-        login="orm-author",
-        password_hash=hash_password("pass"),
+        username="orm-author",
+        password="pass",
         role=User.Role.AUTHOR,
     )
     topic = Topic.objects.create(name="ORM")

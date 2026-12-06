@@ -12,7 +12,10 @@ def current_user_context(request):
     role = user.role if user is not None else None
     return {
         "current_user": user,
-        "is_admin": role == User.Role.ADMIN,
+        "is_admin": bool(user and user.can_edit),
+        "is_manager": bool(
+            user and user.has_perm("episodes_web.change_episode")
+        ),
         "is_author": role == User.Role.AUTHOR,
     }
 

@@ -1,8 +1,9 @@
 """ПР13: главная на TemplateView и статистика на Django ORM."""
 
-from django.conf import settings
 from django.db.models import Count, Q
-from django.shortcuts import redirect, render
+from django.shortcuts import render
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.views.generic import TemplateView
 
 from authors_web.models import User
@@ -11,53 +12,22 @@ from podcast_planner.utils import DataMixin
 from podcasts_web.models import Podcast
 from topics_web.models import Topic
 
-from .auth import (
-    SESSION_USER_ID,
-    DomainLoginRequiredMixin,
-    get_current_user,
-    login_required,
-)
-
-
-def login_view(request):
-    current = get_current_user(request)
-    if current is not None:
-        return redirect("homepage:index")
-
-    error = None
-    if request.method == "POST":
-        login = request.POST.get("login", "").strip()
-        password = request.POST.get("password", "")
-        user = User.objects.filter(login=login).first()
-        if user is not None and user.verify_password(password):
-            request.session[SESSION_USER_ID] = user.pk
-            request.session.set_expiry(settings.SESSION_COOKIE_AGE)
-            return redirect("homepage:index")
-        error = "Неверный логин или пароль."
-
-    return render(request, "homepage/login.html", {"error": error})
-
-
-def logout_view(request):
-    request.session.flush()
-    return redirect("homepage:login")
-
 
 def _episode_scope(user):
     queryset = Episode.objects.all()
-    if user.role == User.Role.AUTHOR:
+    if not user.can_edit:
         queryset = queryset.filter(author=user)
     return queryset
 
 
 def _podcast_scope(user):
     queryset = Podcast.objects.all()
-    if user.role == User.Role.AUTHOR:
+    if not user.can_edit:
         queryset = queryset.filter(author=user)
     return queryset
 
 
-class HomePageView(DataMixin, DomainLoginRequiredMixin, TemplateView):
+class HomePageView(LoginRequiredMixin, DataMixin, TemplateView):
     """Главная страница проекта, реализованная через TemplateView."""
 
     template_name = "homepage/index.html"
@@ -65,7 +35,7 @@ class HomePageView(DataMixin, DomainLoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        user = self.request.current_user
+        user = self.request.user
         episodes = _episode_scope(user)
         podcasts = _podcast_scope(user)
 
@@ -100,7 +70,7 @@ class HomePageView(DataMixin, DomainLoginRequiredMixin, TemplateView):
 
 @login_required
 def statistics(request):
-    user = request.current_user
+    user = request.user
     episodes = _episode_scope(user)
     podcasts = _podcast_scope(user)
 
@@ -176,3 +146,7 @@ def catch_all_404(request, path=None):
         {"requested_path": request.get_full_path()},
         status=404,
     )
+
+
+def csrf_failure(request, reason=""):
+    return render(request, "errors/403.html", status=403)

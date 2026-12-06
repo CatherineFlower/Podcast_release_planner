@@ -1,10 +1,11 @@
 """Основные настройки Django-проекта."""
 
+import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = "pr5-local-development-secret-key"
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "local-dev-only-pr14")
 
 # Для разработки оставляем True.
 # Для демонстрации пользовательской 404 можно временно поставить False.
@@ -68,7 +69,27 @@ DATABASES = {
     }
 }
 
-AUTH_PASSWORD_VALIDATORS = []
+AUTH_USER_MODEL = "authors_web.User"
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation."
+             "UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation."
+             "CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation."
+             "NumericPasswordValidator"},
+]
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    "authors_web.hashers.LegacySHA256Hasher",
+]
+LOGIN_URL = "homepage:login"
+LOGIN_REDIRECT_URL = "homepage:index"
+LOGOUT_REDIRECT_URL = "homepage:login"
+EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
+EMAIL_FILE_PATH = BASE_DIR / "sent_emails"
+DEFAULT_FROM_EMAIL = "Podcast Planner <noreply@example.local>"
+CSRF_FAILURE_VIEW = "homepage.views.csrf_failure"
 
 LANGUAGE_CODE = "ru-RU"
 TIME_ZONE = "Europe/Moscow"

@@ -28,19 +28,19 @@
     </div>
 </div>
 
-{% if can_edit_episode %}
 <div class="d-flex flex-wrap gap-2 mt-4">
+{% if can_edit_episode %}
     <a class="btn btn-primary" href="{% url 'episodes_web:update' episode.id %}">
         Редактировать
     </a>
-    {% if episode.status != 'cancelled' %}
+    {% endif %}
+    {% if can_cancel_episode and episode.status != 'cancelled' and episode.status != 'published' %}
     <form method="post" action="{% url 'episodes_web:cancel' episode.id %}">
         {% csrf_token %}
         <button class="btn btn-warning" type="submit">Отменить выпуск</button>
     </form>
     {% endif %}
 </div>
-{% endif %}
 
 {% if is_admin %}
 <div class="card app-card mt-4">

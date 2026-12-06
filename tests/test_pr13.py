@@ -13,7 +13,7 @@ from django.views.generic import (
     UpdateView,
 )
 
-from authors_web.models import User, hash_password
+from authors_web.models import User
 from episodes_web.models import Episode
 from episodes_web.views import (
     EpisodeCreateView,
@@ -21,7 +21,6 @@ from episodes_web.views import (
     EpisodeListView,
     EpisodeUpdateView,
 )
-from homepage.auth import SESSION_USER_ID
 from homepage.views import HomePageView
 from podcast_planner.utils import DataMixin
 from podcasts_web.models import Podcast
@@ -30,10 +29,10 @@ from topics_web.models import Topic
 
 @pytest.fixture
 def pr13_data(db):
-    author = User.objects.create(
+    author = User.objects.create_user(
         name="PR13 Автор",
-        login="pr13-author",
-        password_hash=hash_password("pass"),
+        username="pr13-author",
+        password="pass",
         role=User.Role.AUTHOR,
     )
     topic = Topic.objects.create(name="PR13 CBV")
@@ -46,9 +45,7 @@ def pr13_data(db):
 
 
 def login_domain_user(client, user):
-    session = client.session
-    session[SESSION_USER_ID] = user.pk
-    session.save()
+    client.force_login(user)
 
 
 def test_views_use_required_cbv_classes():

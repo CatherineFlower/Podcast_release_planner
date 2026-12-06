@@ -8,4 +8,10 @@ app_name = "authors_web"
 
 urlpatterns = [
     path("", views.authors, name="authors"),
+    path("register/", views.RegisterView.as_view(), name="register"),
+    path("register-done/", views.RegisterDoneView.as_view(),
+         name="register_done"),
+    path("profile/", views.ProfileView.as_view(), name="profile"),
+    path("profile/edit/", views.ProfileUpdateView.as_view(),
+         name="profile_edit"),
 ]

@@ -167,3 +167,9 @@ body {
     height: 180px;
     object-fit: cover;
 }
+
+/* ПР14: стандартные Django Auth формы. */
+.card input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+.card select {
+    max-width: 100%;
+}

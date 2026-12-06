@@ -1,7 +1,9 @@
 """ПР13: классовые представления для работы с выпусками."""
 
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Case, CharField, F, Value, When
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
 from django.views.generic import (
@@ -11,12 +13,7 @@ from django.views.generic import (
     UpdateView,
 )
 
-from authors_web.models import User
-from homepage.auth import (
-    DomainLoginRequiredMixin,
-    forbidden_response,
-    login_required,
-)
+from homepage.auth import forbidden_response
 from podcast_planner.utils import DataMixin
 
 from .forms import EpisodeFilterForm, EpisodeForm
@@ -43,36 +40,29 @@ def _status_title_expression():
     )
 
 
-def _episode_scope(user):
+def _episode_scope(user, permission="view_episode"):
+    """Обычный автор видит свои записи; полномочия менеджера явные."""
     queryset = Episode.objects.select_related("podcast", "topic", "author")
-    if user.role == User.Role.AUTHOR:
+    if not (user.can_edit or user.has_perm(f"episodes_web.{permission}")):
         queryset = queryset.filter(author=user)
     return queryset
 
 
 def _can_edit_episode(user, episode):
     return (
-        user.role == User.Role.ADMIN
-        or (
-            user.role == User.Role.AUTHOR
-            and episode.author_id == user.pk
-        )
+        user.can_edit or episode.author_id == user.pk
+        or user.has_perm("episodes_web.change_episode")
     )
 
 
-def _slot_is_busy(episode, *, exclude_pk=None):
-    if episode.status == Episode.Status.CANCELLED:
-        return False
-    queryset = Episode.objects.active().filter(
-        podcast=episode.podcast,
-        release_date=episode.release_date,
+def _can_cancel_episode(user, episode):
+    return (
+        user.can_edit or episode.author_id == user.pk
+        or user.has_perm("episodes_web.cancel_episode")
     )
-    if exclude_pk is not None:
-        queryset = queryset.exclude(pk=exclude_pk)
-    return queryset.exists()
 
 
-class EpisodeListView(DataMixin, DomainLoginRequiredMixin, ListView):
+class EpisodeListView(LoginRequiredMixin, DataMixin, ListView):
     """Список выпусков с фильтрацией, сортировкой и пагинацией."""
 
     model = Episode
@@ -88,14 +78,16 @@ class EpisodeListView(DataMixin, DomainLoginRequiredMixin, ListView):
     }
 
     def get_queryset(self):
-        self.filter_form = EpisodeFilterForm(self.request.GET or None)
+        self.filter_form = EpisodeFilterForm(
+            self.request.GET or None, current_user=self.request.user,
+        )
         self.filter_valid = (
             self.filter_form.is_bound and self.filter_form.is_valid()
         )
         self.filter_error = None
         self.selected_sort = "date"
 
-        queryset = _episode_scope(self.request.current_user)
+        queryset = _episode_scope(self.request.user)
         if self.filter_form.is_bound:
             if self.filter_valid:
                 data = self.filter_form.cleaned_data
@@ -154,7 +146,7 @@ class EpisodeListView(DataMixin, DomainLoginRequiredMixin, ListView):
         )
 
 
-class EpisodeDetailView(DataMixin, DomainLoginRequiredMixin, DetailView):
+class EpisodeDetailView(LoginRequiredMixin, DataMixin, DetailView):
     """Карточка выпуска через DetailView."""
 
     model = Episode
@@ -163,7 +155,7 @@ class EpisodeDetailView(DataMixin, DomainLoginRequiredMixin, DetailView):
     pk_url_kwarg = "episode_id"
 
     def get_queryset(self):
-        return _episode_scope(self.request.current_user)
+        return _episode_scope(self.request.user)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -172,28 +164,41 @@ class EpisodeDetailView(DataMixin, DomainLoginRequiredMixin, DetailView):
             title=f"Выпуск № {self.object.pk}",
             statuses=Episode.Status,
             can_edit_episode=_can_edit_episode(
-                self.request.current_user,
+                self.request.user,
                 self.object,
+            ),
+            can_cancel_episode=_can_cancel_episode(
+                self.request.user, self.object,
             ),
         )
 
     def post(self, request, *args, **kwargs):
         self.object = self.get_object()
-        if request.current_user.role != User.Role.ADMIN:
+        if not request.user.can_edit:
             return forbidden_response(request)
 
         action = request.POST.get("action", "")
         if action == "status":
             status = request.POST.get("status", "")
             if status in Episode.Status.values:
-                self.object.change_status(status)
+                if status in (Episode.Status.CANCELLED,):
+                    self.object.cancel()
+                elif status != self.object.status:
+                    active_status = status != Episode.Status.PUBLISHED
+                    busy = Episode.objects.active().filter(
+                        podcast=self.object.podcast,
+                        release_date=self.object.release_date,
+                    ).exclude(pk=self.object.pk).exists()
+                    if active_status and busy:
+                        return render(request, "errors/403.html", status=403)
+                    self.object.change_status(status)
         elif action == "delete":
             self.object.delete()
             return redirect("episodes_web:episodes")
         return redirect("episodes_web:detail", episode_id=self.object.pk)
 
 
-class EpisodeCreateView(DataMixin, DomainLoginRequiredMixin, CreateView):
+class EpisodeCreateView(LoginRequiredMixin, DataMixin, CreateView):
     """Создание выпуска через CreateView и форму из ПР11."""
 
     model = Episode
@@ -204,22 +209,12 @@ class EpisodeCreateView(DataMixin, DomainLoginRequiredMixin, CreateView):
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
-        kwargs["current_user"] = self.request.current_user
+        kwargs["current_user"] = self.request.user
         return kwargs
 
     def form_valid(self, form):
-        episode = form.save(commit=False)
-        user = self.request.current_user
-        if user.role == User.Role.AUTHOR:
-            episode.author = user
-
-        if _slot_is_busy(episode):
-            form.add_error(
-                None,
-                "У этого подкаста уже есть неотменённый выпуск "
-                "на выбранную дату.",
-            )
-            return self.form_invalid(form)
+        if not self.request.user.can_edit:
+            form.instance.author = self.request.user
         return super().form_valid(form)
 
     def get_context_data(self, **kwargs):
@@ -230,7 +225,7 @@ class EpisodeCreateView(DataMixin, DomainLoginRequiredMixin, CreateView):
         )
 
 
-class EpisodeUpdateView(DataMixin, DomainLoginRequiredMixin, UpdateView):
+class EpisodeUpdateView(LoginRequiredMixin, DataMixin, UpdateView):
     """Редактирование выпуска через UpdateView."""
 
     model = Episode
@@ -241,37 +236,15 @@ class EpisodeUpdateView(DataMixin, DomainLoginRequiredMixin, UpdateView):
     title_page = "Редактирование выпуска"
 
     def get_queryset(self):
-        return _episode_scope(self.request.current_user)
+        return _episode_scope(self.request.user, "change_episode")
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
-        kwargs["current_user"] = self.request.current_user
+        kwargs["current_user"] = self.request.user
         return kwargs
 
     def form_valid(self, form):
-        episode = form.save(commit=False)
-        user = self.request.current_user
-        if not _can_edit_episode(user, episode):
-            return forbidden_response(self.request)
-        if user.role == User.Role.AUTHOR:
-            episode.author = user
-
-        is_booked = (
-            Episode.objects.active()
-            .filter(
-                podcast=episode.podcast,
-                release_date=episode.release_date,
-            )
-            .exclude(pk=self.object.pk)
-            .exists()
-        )
-        if is_booked and episode.status != Episode.Status.CANCELLED:
-            form.add_error(
-                None,
-                "У этого подкаста уже есть другой неотменённый "
-                "выпуск на выбранную дату.",
-            )
-            return self.form_invalid(form)
+        # Владелец существующей записи не изменяется обычным автором.
         return super().form_valid(form)
 
     def get_context_data(self, **kwargs):
@@ -286,9 +259,11 @@ class EpisodeUpdateView(DataMixin, DomainLoginRequiredMixin, UpdateView):
 @require_POST
 def episode_cancel(request, episode_id):
     """Отмена выпуска остаётся отдельной защищённой POST-операцией."""
-    user = request.current_user
-    episode = get_object_or_404(_episode_scope(user), pk=episode_id)
-    if not _can_edit_episode(user, episode):
+    user = request.user
+    episode = get_object_or_404(
+        _episode_scope(user, "cancel_episode"), pk=episode_id
+    )
+    if not _can_cancel_episode(user, episode):
         return forbidden_response(request)
 
     episode.cancel()

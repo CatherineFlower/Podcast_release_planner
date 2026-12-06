@@ -1,11 +1,10 @@
 """Django ORM-модель подкаста с slug и get_absolute_url()."""
 
+from django.conf import settings
 from django.db import models
 from django.db.models.functions import Length
 from django.urls import reverse
 from django.utils.text import slugify
-
-from authors_web.models import User
 
 
 class Podcast(models.Model):
@@ -30,10 +29,10 @@ class Podcast(models.Model):
         verbose_name="Длина названия",
     )
     author = models.ForeignKey(
-        User,
+        settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         related_name="podcasts",
-        limit_choices_to={"role": User.Role.AUTHOR},
+        limit_choices_to={"role": "author"},
         verbose_name="Автор",
     )
 

@@ -1,29 +1,28 @@
 from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
+
+from episodes_web.models import Episode
 
 from .models import User
 
 
+class EpisodeInline(admin.TabularInline):
+    model = Episode
+    extra = 0
+    fields = ("title", "podcast", "topic", "release_date", "status")
+    show_change_link = True
+
+
 @admin.register(User)
-class UserAdmin(admin.ModelAdmin):
-    list_display = (
-        "id",
-        "name",
-        "login",
-        "role",
-        "podcast_count",
-        "episode_count",
+class CustomUserAdmin(UserAdmin):
+    list_display = ("username", "name", "email", "role", "is_staff")
+    search_fields = ("username", "name", "email")
+    list_filter = ("role", "is_staff", "is_superuser", "groups")
+    ordering = ("name", "username")
+    fieldsets = UserAdmin.fieldsets + (
+        ("Podcast Planner", {"fields": ("name", "role")}),
     )
-    list_display_links = ("id", "name")
-    search_fields = ("name", "login")
-    list_filter = ("role",)
-    ordering = ("name",)
-    list_per_page = 20
-    readonly_fields = ("password_hash",)
-
-    @admin.display(description="Подкастов")
-    def podcast_count(self, obj):
-        return obj.podcasts.count()
-
-    @admin.display(description="Выпусков")
-    def episode_count(self, obj):
-        return obj.episodes.count()
+    add_fieldsets = UserAdmin.add_fieldsets + (
+        ("Podcast Planner", {"fields": ("name", "email", "role")}),
+    )
+    inlines = [EpisodeInline]

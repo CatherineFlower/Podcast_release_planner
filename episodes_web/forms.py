@@ -24,7 +24,7 @@ class EpisodeFilterForm(forms.Form):
         widget=forms.TextInput(
             attrs={
                 "class": "form-control",
-                "placeholder": "Название, подкаст, тема или автор",
+                "placeholder": "Название, подкаст или тема",
             }
         ),
     )
@@ -66,6 +66,16 @@ class EpisodeFilterForm(forms.Form):
         ),
         widget=forms.Select(attrs={"class": "form-select"}),
     )
+
+    def __init__(self, *args, current_user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if current_user and not (
+            current_user.can_edit
+            or current_user.has_perm("episodes_web.view_episode")
+        ):
+            self.fields["podcast"].queryset = Podcast.objects.filter(
+                author=current_user,
+            ).order_by("title")
 
     def clean(self):
         cleaned_data = super().clean()
@@ -129,12 +139,14 @@ class EpisodeForm(forms.ModelForm):
         self.fields["author"].queryset = User.objects.filter(
             role=User.Role.AUTHOR
         ).order_by("name")
-        if current_user and current_user.role == User.Role.AUTHOR:
-            self.fields["author"].queryset = User.objects.filter(
-                pk=current_user.pk
-            )
-            self.fields["author"].initial = current_user
+        if current_user and not current_user.can_edit:
+            owner = self.instance.author if self.instance.pk else current_user
+            self.fields["author"].queryset = User.objects.filter(pk=owner.pk)
+            self.fields["author"].initial = owner.pk
             self.fields["author"].disabled = True
+            self.fields["podcast"].queryset = Podcast.objects.filter(
+                author=owner,
+            ).order_by("title")
 
     def clean_title(self):
         title = self.cleaned_data["title"].strip()
@@ -168,4 +180,20 @@ class EpisodeForm(forms.ModelForm):
             raise forms.ValidationError(
                 "Опубликованный выпуск не может иметь будущую дату."
             )
+        podcast = cleaned_data.get("podcast")
+        author = cleaned_data.get("author")
+        if podcast and author and podcast.author_id != author.pk:
+            raise forms.ValidationError("Автор должен владеть подкастом.")
+        if podcast and release_date and status not in (
+            Episode.Status.CANCELLED, Episode.Status.PUBLISHED,
+        ):
+            conflicts = Episode.objects.active().filter(
+                podcast=podcast, release_date=release_date,
+            )
+            if self.instance.pk:
+                conflicts = conflicts.exclude(pk=self.instance.pk)
+            if conflicts.exists():
+                raise forms.ValidationError(
+                    "У этого подкаста уже есть активный выпуск на эту дату."
+                )
         return cleaned_data

@@ -1,9 +1,9 @@
 """Django ORM-модель выпуска подкаста и QuerySet для ПР11."""
 
+from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
-from authors_web.models import User
 from podcasts_web.models import Podcast
 from topics_web.models import Topic
 
@@ -12,8 +12,16 @@ class EpisodeQuerySet(models.QuerySet):
     """Повторно используемые условия выборки выпусков."""
 
     def active(self):
-        """Выпуски, которые не отменены и участвуют в проверке слота."""
-        return self.exclude(status=Episode.Status.CANCELLED)
+        """Выпуски, которые ещё не опубликованы и не отменены."""
+        return self.exclude(
+            status__in=(Episode.Status.CANCELLED, Episode.Status.PUBLISHED)
+        )
+
+    def cancelled(self):
+        return self.filter(status=Episode.Status.CANCELLED)
+
+    def completed(self):
+        return self.published()
 
     def published(self):
         return self.filter(status=Episode.Status.PUBLISHED)
@@ -66,10 +74,10 @@ class Episode(models.Model):
         verbose_name="Тема",
     )
     author = models.ForeignKey(
-        User,
+        settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         related_name="episodes",
-        limit_choices_to={"role": User.Role.AUTHOR},
+        limit_choices_to={"role": "author"},
         verbose_name="Автор",
     )
     status = models.CharField(
@@ -94,12 +102,14 @@ class Episode(models.Model):
 
     def cancel(self) -> None:
         """Отменить выпуск, сохранив запись в базе данных."""
-        self.change_status(self.Status.CANCELLED)
+        if self.status not in (self.Status.CANCELLED, self.Status.PUBLISHED):
+            self.change_status(self.Status.CANCELLED)
 
     def __str__(self) -> str:
         return self.title
 
     class Meta:
+        permissions = [("cancel_episode", "Может отменять любые выпуски")]
         ordering = ["release_date", "pk"]
         verbose_name = "Выпуск"
         verbose_name_plural = "Выпуски"

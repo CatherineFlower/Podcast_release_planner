@@ -7,10 +7,9 @@ from django.conf import settings
 from django.urls import reverse
 from django.utils import timezone
 
-from authors_web.models import User, hash_password
+from authors_web.models import User
 from episodes_web.forms import EpisodeFilterForm, EpisodeForm
 from episodes_web.models import Episode
-from homepage.auth import SESSION_USER_ID
 from podcasts_web.forms import PodcastForm
 from podcasts_web.models import Podcast
 from topics_web.models import Topic
@@ -18,10 +17,10 @@ from topics_web.models import Topic
 
 @pytest.fixture
 def pr11_data(db):
-    author = User.objects.create(
+    author = User.objects.create_user(
         name="PR11 Автор",
-        login="pr11-author",
-        password_hash=hash_password("pass"),
+        username="pr11-author",
+        password="pass",
         role=User.Role.AUTHOR,
     )
     topic = Topic.objects.create(name="PR11 Forms")
@@ -34,9 +33,7 @@ def pr11_data(db):
 
 
 def login_domain_user(client, user):
-    session = client.session
-    session[SESSION_USER_ID] = user.pk
-    session.save()
+    client.force_login(user)
 
 
 @pytest.mark.django_db

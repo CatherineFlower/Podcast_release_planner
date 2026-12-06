@@ -16,6 +16,7 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "podcast_planner.settings")
 django.setup()
 
 from authors_web.models import User  # noqa: E402
+from authors_web.hashers import wrap_legacy_hash  # noqa: E402
 from episodes_web.models import Episode  # noqa: E402
 from podcasts_web.models import Podcast  # noqa: E402
 from topics_web.models import Topic  # noqa: E402
@@ -52,8 +53,10 @@ def main() -> None:
                 pk=row["id"],
                 defaults={
                     "name": row["name"],
-                    "login": row["login"],
-                    "password_hash": row["password_hash"],
+                    "username": row["login"],
+                    "password": wrap_legacy_hash(row["password_hash"]),
+                    "is_staff": row["role"] == "admin",
+                    "is_superuser": row["role"] == "admin",
                     "role": row["role"],
                 },
             )

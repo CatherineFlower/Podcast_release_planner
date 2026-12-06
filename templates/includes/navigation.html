@@ -8,7 +8,7 @@
             Podcast Planner
         </a>
 
-        {% if current_user %}
+        {% if user.is_authenticated %}
             <button
                 class="navbar-toggler"
                 type="button"
@@ -70,13 +70,18 @@
                         ·
                         {{ current_user.role }}
                     </span>
-                    <a
-                        class="btn btn-sm btn-outline-light"
-                        href="{% url 'homepage:logout' %}"
-                    >
-                        Выйти
-                    </a>
+                    {% if is_manager %}<span class="badge bg-info text-dark">Менеджер</span>{% endif %}
+                    <a class="btn btn-sm btn-outline-light" href="{% url 'authors_web:profile' %}">Профиль</a>
+                    <form method="post" action="{% url 'homepage:logout' %}">
+                        {% csrf_token %}
+                        <button class="btn btn-sm btn-outline-light" type="submit">Выйти</button>
+                    </form>
                 </div>
+            </div>
+        {% else %}
+            <div class="d-flex gap-2">
+                <a class="btn btn-sm btn-outline-light" href="{% url 'homepage:login' %}">Войти</a>
+                <a class="btn btn-sm btn-outline-light" href="{% url 'authors_web:register' %}">Регистрация</a>
             </div>
         {% endif %}
     </div>

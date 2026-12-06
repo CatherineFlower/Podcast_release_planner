@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 from django.urls import reverse
 
-from authors_web.models import User, hash_password
+from authors_web.models import User
 from episodes_web.models import Episode
 from podcasts_web.models import Podcast
 from topics_web.models import Topic
@@ -11,9 +11,9 @@ from topics_web.models import Topic
 
 @pytest.fixture
 def pr10_data(db):
-    author = User.objects.create(
-        name="PR10 Автор", login="pr10-author",
-        password_hash=hash_password("pass"), role=User.Role.AUTHOR,
+    author = User.objects.create_user(
+        name="PR10 Автор", username="pr10-author",
+        password="pass", role=User.Role.AUTHOR,
     )
     topic = Topic.objects.create(name="PR10")
     podcast = Podcast.objects.create(

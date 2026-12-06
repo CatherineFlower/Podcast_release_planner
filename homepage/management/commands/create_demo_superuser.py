@@ -11,6 +11,9 @@ class Command(BaseCommand):
             username="admin",
             defaults={"email": "admin@example.local"},
         )
+        user.name = user.name or "Администратор"
+        user.role = User.Role.ADMIN
+        user.email = user.email or "admin@example.local"
         user.is_staff = True
         user.is_superuser = True
         user.set_password("admin123")
