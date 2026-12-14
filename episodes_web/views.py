@@ -1,11 +1,10 @@
 """ПР13: классовые представления для работы с выпусками."""
 
-from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Case, CharField, F, Value, When
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
-from django.views.decorators.http import require_POST
+from django.views import View
 from django.views.generic import (
     CreateView,
     DetailView,
@@ -255,16 +254,18 @@ class EpisodeUpdateView(LoginRequiredMixin, DataMixin, UpdateView):
         )
 
 
-@login_required
-@require_POST
-def episode_cancel(request, episode_id):
-    """Отмена выпуска остаётся отдельной защищённой POST-операцией."""
-    user = request.user
-    episode = get_object_or_404(
-        _episode_scope(user, "cancel_episode"), pk=episode_id
-    )
-    if not _can_cancel_episode(user, episode):
-        return forbidden_response(request)
+class EpisodeCancelView(LoginRequiredMixin, View):
+    """Отмена выпуска: только POST с проверкой прав и CSRF."""
 
-    episode.cancel()
-    return redirect("episodes_web:detail", episode_id=episode.pk)
+    http_method_names = ["post"]
+
+    def post(self, request, episode_id):
+        user = request.user
+        episode = get_object_or_404(
+            _episode_scope(user, "cancel_episode"), pk=episode_id
+        )
+        if not _can_cancel_episode(user, episode):
+            return forbidden_response(request)
+
+        episode.cancel()
+        return redirect("episodes_web:detail", episode_id=episode.pk)

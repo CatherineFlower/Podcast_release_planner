@@ -7,5 +7,5 @@ from . import views
 app_name = "topics_web"
 
 urlpatterns = [
-    path("", views.topics, name="topics"),
+    path("", views.TopicListView.as_view(), name="topics"),
 ]

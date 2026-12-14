@@ -26,7 +26,7 @@ if settings.DEBUG:
 urlpatterns += [
     re_path(
         r"^(?P<path>.*)$",
-        homepage_views.catch_all_404,
+        homepage_views.NotFoundView.as_view(),
         name="catch_all_404",
     ),
 ]

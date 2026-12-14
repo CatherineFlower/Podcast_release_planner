@@ -7,7 +7,7 @@ from . import views
 app_name = "authors_web"
 
 urlpatterns = [
-    path("", views.authors, name="authors"),
+    path("", views.AuthorListView.as_view(), name="authors"),
     path("register/", views.RegisterView.as_view(), name="register"),
     path("register-done/", views.RegisterDoneView.as_view(),
          name="register_done"),

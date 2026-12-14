@@ -5,12 +5,14 @@ from . import views
 app_name = "podcasts_web"
 
 urlpatterns = [
-    path("", views.podcasts, name="podcasts"),
-    path("<int:podcast_id>/edit/", views.podcast_update, name="update"),
-    path("<int:podcast_id>/", views.podcast_detail, name="detail"),
+    path("", views.PodcastListView.as_view(), name="podcasts"),
+    path("<int:podcast_id>/edit/", views.PodcastUpdateView.as_view(),
+         name="update"),
+    path("<int:podcast_id>/", views.PodcastDetailView.as_view(),
+         name="detail"),
     path(
         "slug/<str:slug>/",
-        views.podcast_detail_by_slug,
+        views.PodcastSlugDetailView.as_view(),
         name="detail_slug",
     ),
 ]

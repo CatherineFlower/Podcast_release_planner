@@ -1,16 +1,23 @@
-"""Темы выпусков через Django ORM."""
+"""Темы выпусков через классовое представление Django."""
 
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect
+from django.views.generic import TemplateView
 
-from homepage.auth import admin_required
+from homepage.auth import AdminRequiredMixin
 
 from .models import Topic
 
 
-@admin_required
-def topics(request):
-    error = None
-    if request.method == "POST":
+class TopicListView(AdminRequiredMixin, TemplateView):
+    template_name = "topics_web/topic_list.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["topics"] = Topic.objects.all()
+        context.setdefault("error", None)
+        return context
+
+    def post(self, request, *args, **kwargs):
         name = request.POST.get("name", "").strip()
         if not name:
             error = "Название темы не должно быть пустым."
@@ -19,9 +26,4 @@ def topics(request):
         else:
             Topic.objects.create(name=name)
             return redirect("topics_web:topics")
-
-    return render(
-        request,
-        "topics_web/topic_list.html",
-        {"topics": Topic.objects.all(), "error": error},
-    )
+        return self.render_to_response(self.get_context_data(error=error))

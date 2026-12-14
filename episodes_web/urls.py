@@ -16,7 +16,7 @@ urlpatterns = [
     ),
     path(
         "<int:episode_id>/cancel/",
-        views.episode_cancel,
+        views.EpisodeCancelView.as_view(),
         name="cancel",
     ),
     path(

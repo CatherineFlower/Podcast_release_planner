@@ -4,20 +4,29 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import IntegrityError
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, TemplateView, UpdateView
 
-from homepage.auth import admin_required
+from homepage.auth import AdminRequiredMixin
 
 from .forms import CustomUserCreationForm, ProfileForm
 from .models import User
 
 
-@admin_required
-def authors(request):
-    error = None
-    if request.method == "POST":
+class AuthorListView(AdminRequiredMixin, TemplateView):
+    template_name = "authors_web/author_list.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["authors"] = User.objects.filter(
+            role=User.Role.AUTHOR
+        ).order_by("name")
+        context.setdefault("error", None)
+        return context
+
+    def post(self, request, *args, **kwargs):
+        error = None
         name = request.POST.get("name", "").strip()
         login = request.POST.get("login", "").strip()
         password = request.POST.get("password", "")
@@ -27,7 +36,9 @@ def authors(request):
             error = "Такой логин уже используется."
         else:
             try:
-                author = User(name=name, username=login, role=User.Role.AUTHOR)
+                author = User(
+                    name=name, username=login, role=User.Role.AUTHOR,
+                )
                 author.full_clean(exclude=["password"])
                 validate_password(password, author)
                 author.set_password(password)
@@ -39,16 +50,7 @@ def authors(request):
             else:
                 return redirect("authors_web:authors")
 
-    return render(
-        request,
-        "authors_web/author_list.html",
-        {
-            "authors": User.objects.filter(
-                role=User.Role.AUTHOR
-            ).order_by("name"),
-            "error": error,
-        },
-    )
+        return self.render_to_response(self.get_context_data(error=error))
 
 
 class RegisterView(CreateView):

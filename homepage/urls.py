@@ -13,7 +13,7 @@ urlpatterns = [
         template_name="registration/login.html", form_class=LoginForm,
     ), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
-    path("statistics/", views.statistics, name="statistics"),
+    path("statistics/", views.StatisticsView.as_view(), name="statistics"),
     path("password_change/", auth_views.PasswordChangeView.as_view(
         success_url=reverse_lazy("homepage:password_change_done"),
     ), name="password_change"),
